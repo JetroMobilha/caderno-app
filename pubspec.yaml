@@ -55,6 +55,7 @@ dev_dependencies:
 
 dependency_overrides:
   record_linux: 0.7.1 # 🚀 Força compatibilidade
+  sqlite3_flutter_libs: 0.5.24 # 🚀 Inclui libsqlite3.so no APK do Android para resolver o erro de FFI
 
 flutter:
   uses-material-design: true

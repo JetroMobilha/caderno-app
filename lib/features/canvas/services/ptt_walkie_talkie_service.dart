@@ -162,7 +162,7 @@ class PttWalkieTalkieService extends ChangeNotifier {
     // 5. Iniciar gravação em stream do microfone (chunks ~150ms)
     try {
       final recordConfig = RecordConfig(
-        encoder: kIsWeb ? AudioEncoder.opus : AudioEncoder.aacLc,
+        encoder: AudioEncoder.wav,
         sampleRate: 16000,
         bitRate: 24000,
         numChannels: 1,

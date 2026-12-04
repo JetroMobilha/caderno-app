@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:convert';
 import 'dart:io' as io;
 import 'dart:math' as math;
 import 'package:flutter/foundation.dart';
@@ -140,10 +139,6 @@ class AudioSessionService extends ChangeNotifier {
     if (isLessonRecording) return;
     try {
       if (await _audioRecorder.hasPermission()) {
-        isLessonRecording = true;
-        _recordingStartTime = TimeService().now();
-        _activeStreamMessageId = const Uuid().v4();
-        
         String? path;
         if (!kIsWeb) {
           final dir = await getTemporaryDirectory();
@@ -151,6 +146,7 @@ class AudioSessionService extends ChangeNotifier {
         }
         
         await _audioRecorder.start(_getRecordConfig(), path: path ?? '');
+        _recordingStartTime = TimeService().now(); // 🚀 Definir cronómetro exatamente quando a gravação inicia
         safeNotify();
       }
     } catch (e) {
@@ -233,7 +229,6 @@ class AudioSessionService extends ChangeNotifier {
       isRecording = true; 
       _isRecordingLive = isLive; 
       _isRecordingPodcast = isPodcast;
-      _recordingStartTime = TimeService().now(); 
       _activeStreamMessageId = const Uuid().v4(); 
       _currentSegmentIndex = 0; 
       
@@ -243,7 +238,9 @@ class AudioSessionService extends ChangeNotifier {
         path = '${dir.path}/audio_${_activeStreamMessageId}_0.m4a'; 
       } 
       
-      await _audioRecorder.start(_getRecordConfig(), path: path ?? ''); safeNotify(); 
+      await _audioRecorder.start(_getRecordConfig(), path: path ?? ''); 
+      _recordingStartTime = TimeService().now(); // 🚀 Definir cronómetro exatamente quando a gravação inicia
+      safeNotify(); 
       if (isLive || isPodcast) { 
         _segmentTimer = Timer.periodic(const Duration(seconds: 1), (timer) => _rotateRecordingSegment(liveNotebookSid, myUserId)); 
         _startAmplitudeMonitoring(isLiveSessionActive, liveNotebookSid, myUserId); 

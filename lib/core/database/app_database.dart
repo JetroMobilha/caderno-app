@@ -381,7 +381,6 @@ class AppDatabase extends _$AppDatabase {
           try { await m.addColumn(canvasImageBlocks, canvasImageBlocks.deletedInSession); } catch (_) {}
         }
         if (from < 5) try { await m.alterTable(TableMigration(pages, newColumns: [pages.clientId])); } catch (_) {}
-        if (from < 6) ;
         if (from < 7) {
           try { await m.addColumn(users, users.version); } catch (_) {}
           try { await m.addColumn(subjects, subjects.version); } catch (_) {}

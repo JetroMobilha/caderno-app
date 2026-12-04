@@ -385,7 +385,7 @@ class AudioSessionService extends ChangeNotifier {
 
       if (bytes.isEmpty) return;
 
-      final String ext = 'wav';
+      final String ext = kIsWeb ? 'webm' : (defaultTargetPlatform == TargetPlatform.linux ? 'wav' : 'm4a');
       final url = await _repository.uploadAudio(liveNotebookSid, 'segment_${msgId}_$index.$ext', bytes);
       
       if (url != null) { 
@@ -527,12 +527,19 @@ class AudioSessionService extends ChangeNotifier {
   }
 
   RecordConfig _getRecordConfig() {
-    // 🚀 O formato WAV (PCM) é suportado nativamente para gravação e reprodução
-    // em TODAS as plataformas sem exceção (Android, iOS, Windows, Linux, macOS e Web)
-    return const RecordConfig(
-      encoder: AudioEncoder.wav, 
-      bitRate: 48000, 
-      sampleRate: 44100, 
+    AudioEncoder encoder;
+    if (kIsWeb) {
+      encoder = AudioEncoder.opus;
+    } else if (defaultTargetPlatform == TargetPlatform.linux) {
+      encoder = AudioEncoder.wav;
+    } else {
+      encoder = AudioEncoder.aacLc;
+    }
+
+    return RecordConfig(
+      encoder: encoder, 
+      bitRate: 24000, // 🚀 24 kbps HD Voice ultra-leve para redes 2G/3G
+      sampleRate: 16000, // 🚀 16kHz padronizado HD Voice
       numChannels: 1, 
       echoCancel: true, 
       noiseSuppress: true, 

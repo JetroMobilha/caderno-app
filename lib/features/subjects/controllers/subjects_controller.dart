@@ -324,7 +324,7 @@ class ActiveSubjectNotifier extends Notifier<Subject?> {
     final prefs = await SharedPreferences.getInstance();
 
     if (subject?.id != null) {
-      await prefs.setInt('last_subject_id', subject.id!);
+      await prefs.setInt('last_subject_id', subject!.id!);
     } else {
       await prefs.remove('last_subject_id');
     }

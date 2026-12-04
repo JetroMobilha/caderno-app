@@ -385,7 +385,7 @@ class AudioSessionService extends ChangeNotifier {
 
       if (bytes.isEmpty) return;
 
-      final String ext = kIsWeb ? 'webm' : 'm4a';
+      final String ext = kIsWeb ? 'webm' : (defaultTargetPlatform == TargetPlatform.linux ? 'wav' : 'm4a');
       final url = await _repository.uploadAudio(liveNotebookSid, 'segment_${msgId}_$index.$ext', bytes);
       
       if (url != null) { 
@@ -526,15 +526,26 @@ class AudioSessionService extends ChangeNotifier {
     safeNotify();
   }
 
-  RecordConfig _getRecordConfig() => RecordConfig(
-    encoder: kIsWeb ? AudioEncoder.opus : AudioEncoder.aacLc, 
-    bitRate: 48000, 
-    sampleRate: 44100, 
-    numChannels: 1, 
-    echoCancel: true, 
-    noiseSuppress: true, 
-    autoGain: true
-  );
+  RecordConfig _getRecordConfig() {
+    AudioEncoder encoder;
+    if (kIsWeb) {
+      encoder = AudioEncoder.opus;
+    } else if (defaultTargetPlatform == TargetPlatform.linux) {
+      encoder = AudioEncoder.wav;
+    } else {
+      encoder = AudioEncoder.aacLc;
+    }
+
+    return RecordConfig(
+      encoder: encoder, 
+      bitRate: 48000, 
+      sampleRate: 44100, 
+      numChannels: 1, 
+      echoCancel: true, 
+      noiseSuppress: true, 
+      autoGain: true,
+    );
+  }
 
   void toggleSpeaker() { isSpeakerOn = !isSpeakerOn; _audioPlayer.setVolume(isSpeakerOn ? 1.0 : 0.0); safeNotify(); }
 

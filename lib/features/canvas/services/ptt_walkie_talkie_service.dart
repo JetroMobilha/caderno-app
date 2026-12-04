@@ -162,7 +162,7 @@ class PttWalkieTalkieService extends ChangeNotifier {
     // 5. Iniciar gravação em stream do microfone (chunks ~150ms)
     try {
       final recordConfig = RecordConfig(
-        encoder: AudioEncoder.wav,
+        encoder: kIsWeb ? AudioEncoder.opus : AudioEncoder.wav,
         sampleRate: 16000,
         bitRate: 24000,
         numChannels: 1,
@@ -314,9 +314,12 @@ class PttWalkieTalkieService extends ChangeNotifier {
     while (_jitterBuffer.isNotEmpty && !_isDisposed) {
       final chunk = _jitterBuffer.removeAt(0);
       try {
-        await _audioPlayer.play(BytesSource(chunk));
+        final mimeType = kIsWeb ? 'audio/webm' : 'audio/wav';
+        await _audioPlayer.play(BytesSource(chunk, mimeType: mimeType));
         await Future.delayed(const Duration(milliseconds: 140));
-      } catch (_) {}
+      } catch (e) {
+        debugPrint('🚨 [PTT AudioPlayer] Erro ao reproduzir chunk: $e');
+      }
     }
 
     _isPlayingJitterBuffer = false;

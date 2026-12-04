@@ -611,8 +611,10 @@ class _CollaborationChatWidgetState
                     controller: _msgController,
                     minLines: 1,
                     maxLines: 4,
+                    maxLength: 1000,
                     keyboardType: TextInputType.multiline,
                     textInputAction: TextInputAction.newline,
+                    buildCounter: (context, {required currentLength, required isFocused, maxLength}) => null,
                     decoration: InputDecoration(
                       hintText: 'Escrever mensagem...',
                       hintStyle: GoogleFonts.inter(
@@ -712,8 +714,11 @@ class _CollaborationChatWidgetState
   }
 
   void _sendMessage(CollaborationRoomService collabService) {
-    final text = _msgController.text.trim();
+    String text = _msgController.text.trim();
     if (text.isEmpty) return;
+    if (text.length > 1000) {
+      text = text.substring(0, 1000);
+    }
     _typingTimer?.cancel();
     collabService.broadcastActivity('idle');
     collabService.sendMessage(text);

@@ -4,14 +4,19 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:caderno_digital_app/core/theme/app_theme.dart'; // 🚀 Importa o tema unificado
 import 'package:caderno_digital_app/features/auth/views/splash_screen.dart';
 import 'package:caderno_digital_app/features/shared/widgets/notification_overlay.dart';
-import 'package:flutter/foundation.dart'; // 🚀 Para kIsWeb
 import 'package:caderno_digital_app/core/network/time_service.dart';
 import 'package:caderno_digital_app/core/network/http_overrides.dart' 
     if (dart.library.html) 'package:caderno_digital_app/core/network/http_overrides_web.dart';
+import 'package:caderno_digital_app/core/database/sqlite_setup.dart'
+    if (dart.library.html) 'package:caderno_digital_app/core/database/sqlite_setup_web.dart'
+    if (dart.library.js_interop) 'package:caderno_digital_app/core/database/sqlite_setup_web.dart';
 
 void main() async { // 🚀 Adicionado async
   WidgetsFlutterBinding.ensureInitialized();
   
+  // 🗄️ Configurar SQLite (override de lib nativa no Android / no-op na Web)
+  setupSqlite();
+
   // 🛡️ Aplicar overrides de rede apenas em plataformas nativas
   applyHttpOverrides();
 

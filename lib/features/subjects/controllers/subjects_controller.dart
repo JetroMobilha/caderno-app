@@ -15,7 +15,9 @@ import '../../canvas/models/table_model.dart';
 import '../../canvas/models/text_block_model.dart';
 import '../models/subject_model.dart';
 import '../repositories/subject_repository.dart';
+import '../../notebooks/models/notebook_model.dart';
 import '../../notebooks/repositories/notebook_repository.dart';
+import '../../notebooks/repositories/shared_notebook_repository.dart';
 import '../../canvas/repositories/canvas_repository.dart';
 import 'package:flutter/foundation.dart';
 import 'package:caderno_digital_app/core/network/time_service.dart';
@@ -231,44 +233,52 @@ final subjectsProvider = NotifierProvider<SubjectsController, List<Subject>>(() 
 // ============================================================================
 // 🎯 PROVIDER DA DISCIPLINA ATIVA (Gere a sua reatividade de forma limpa)
 // ============================================================================
+final virtualSharedSubject = Subject(
+  id: -1,
+  userId: 0,
+  name: 'Partilhados Comigo',
+  color: '#0F4C5C',
+  icon: 'team',
+);
+
 class ActiveSubjectNotifier extends Notifier<Subject?> {
   bool _isLoaded = false;
   Subject? _cachedSubject;
 
   @override
   Subject? build() {
-    // Escuta a lista geral de disciplinas de forma passiva
+    // Escuta a lista geral de disciplinas e cadernos partilhados
     final subjects = ref.watch(subjectsProvider);
-
-    if (subjects.isEmpty) {
-      // Se não há nada no SQLite, esvazia
-      if (_cachedSubject?.id != -1) {
-        _cachedSubject = null;
-      }
-      return _cachedSubject;
-    }
+    final sharedNotebooksAsync = ref.watch(sharedNotebooksProvider);
+    final sharedNotebooks = sharedNotebooksAsync.value ?? [];
 
     if (!_isLoaded) {
       _isLoaded = true;
-      Future.microtask(() => _restoreLastSubject(subjects));
+      Future.microtask(() => _restoreLastSubject(subjects, sharedNotebooks));
       if (subjects.isNotEmpty) {
         _cachedSubject = subjects.first;
+      } else if (sharedNotebooks.isNotEmpty) {
+        _cachedSubject = virtualSharedSubject;
       }
       return _cachedSubject;
     }
 
-    // 🧠 REATIVIDADE AUTÓNOMA BLINDADA
+    // 🧠 REATIVIDADE AUTÓNOMA BLINDADA (com fallback inteligente para Partilhados)
     if (subjects.isNotEmpty) {
       if (_cachedSubject == null) {
         _cachedSubject = subjects.first;
       } else if (_cachedSubject!.id != -1) {
-        // Se não for a Aba de Partilhados e a matéria realmente sumir da lista geral, volta à primeira
+        // Se a matéria ativa não existe mais na lista geral, reverte para a primeira
         if (!subjects.any((s) => s.id == _cachedSubject!.id)) {
           _cachedSubject = subjects.first;
         }
       }
     } else {
-      if (_cachedSubject?.id != -1) {
+      // 🚀 Se não há matérias pessoais:
+      if (sharedNotebooks.isNotEmpty) {
+        // Seleciona a aba Partilhados Comigo se houver cadernos partilhados!
+        _cachedSubject = virtualSharedSubject;
+      } else if (_cachedSubject?.id != -1) {
         _cachedSubject = null;
       }
     }
@@ -276,15 +286,14 @@ class ActiveSubjectNotifier extends Notifier<Subject?> {
     return _cachedSubject;
   }
 
-  Future<void> _restoreLastSubject(List<Subject> subjects) async {
+  Future<void> _restoreLastSubject(List<Subject> subjects, List<Notebook> sharedNotebooks) async {
     final prefs = await SharedPreferences.getInstance();
     final lastId = prefs.getInt('last_subject_id');
 
     if (lastId != null) {
-      // Impede que ele restaure a aba "Partilhados Comigo" do cache, volta sempre para as normais.
       if (lastId == -1) {
-        _cachedSubject = subjects.first;
-        state = subjects.first;
+        _cachedSubject = virtualSharedSubject;
+        state = virtualSharedSubject;
         return;
       }
 
@@ -293,8 +302,18 @@ class ActiveSubjectNotifier extends Notifier<Subject?> {
         _cachedSubject = savedSubject;
         state = savedSubject;
       } catch (_) {
-        _cachedSubject = subjects.first;
-        state = subjects.first;
+        if (subjects.isNotEmpty) {
+          _cachedSubject = subjects.first;
+          state = subjects.first;
+        } else if (sharedNotebooks.isNotEmpty) {
+          _cachedSubject = virtualSharedSubject;
+          state = virtualSharedSubject;
+        }
+      }
+    } else {
+      if (subjects.isEmpty && sharedNotebooks.isNotEmpty) {
+        _cachedSubject = virtualSharedSubject;
+        state = virtualSharedSubject;
       }
     }
   }
@@ -304,8 +323,7 @@ class ActiveSubjectNotifier extends Notifier<Subject?> {
     state = subject;
     final prefs = await SharedPreferences.getInstance();
 
-    // Só guardamos a memória de longo prazo se for uma disciplina real
-    if (subject?.id != null && subject!.id != -1) {
+    if (subject?.id != null) {
       await prefs.setInt('last_subject_id', subject.id!);
     } else {
       await prefs.remove('last_subject_id');

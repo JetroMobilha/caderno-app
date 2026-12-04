@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:drift/drift.dart' hide Column;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/database/app_database.dart' hide User, Subject, Notebook, Page;
+import '../../auth/controllers/auth_controller.dart';
 import '../models/notebook_model.dart';
 
 class SharedNotebookRepository {
@@ -162,4 +163,14 @@ class SharedNotebookRepository {
 
 final sharedNotebookRepositoryProvider = Provider<SharedNotebookRepository>((ref) {
   return SharedNotebookRepository(AppDatabase.instance);
+});
+
+final sharedNotebooksProvider = StreamProvider<List<Notebook>>((ref) {
+  final auth = ref.watch(authProvider);
+  final currentUser = auth.currentUser;
+  if (!auth.isAuthenticated || currentUser == null || currentUser.id == null) {
+    return Stream.value([]);
+  }
+  final repo = ref.watch(sharedNotebookRepositoryProvider);
+  return repo.watchSharedNotebooks(currentUser.id!);
 });

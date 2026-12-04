@@ -55,6 +55,7 @@ class NotebooksController extends Notifier<NotebooksState> {
 
     if (!auth.isAuthenticated || activeSubject == null || activeSubject.id == null) {
       _currentSubjectId = null;
+      _isShowingShared = false;
       _subscription?.cancel();
       _lastData = [];
       _hasStreamEmitted = false;
